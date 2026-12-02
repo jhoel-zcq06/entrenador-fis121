@@ -1,0 +1,7 @@
+# Excluir material PDF y carpetas del curso (solo se publica la app web)
+*.pdf
+Ayudantías-20261202/
+Evaluaciones semestres anteriores-20261202/
+Material Prof. Tamara Beltrán-20261202/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Entrenador Interactivo FIS121 — UTFSM</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            usm: {
+              50: '#f0f7fc',
+              100: '#dceefa',
+              500: '#0284c7',
+              600: '#005e90',
+              700: '#00476e',
+              900: '#0a2540',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- KaTeX CSS & JS (Auto-render) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    /* Clean scrollbars & KaTeX display overflow handling */
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.35rem 0;
+      margin: 0.6rem 0;
+    }
+    .katex {
+      font-size: 1.04em;
+    }
+    /* Custom thin scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.7);
+    }
+    /* Smooth panel transitions */
+    .fade-in {
+      animation: fadeIn 0.18s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+
+  <!-- Prevent theme flash on load -->
+  <script>
+    (function () {
+      const saved = localStorage.getItem('fis121_theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased min-h-screen flex flex-col">
+
+  <!-- Mobile Backdrop -->
+  <div id="sidebar-backdrop" class="fixed inset-0 z-30 bg-slate-950/60 backdrop-blur-sm hidden lg:hidden" aria-hidden="true"></div>
+
+  <!-- Sidebar (Desktop fixed, Mobile slide-over) -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-80 max-w-[88vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out shadow-xl lg:shadow-none">
+
+    <!-- Brand Header -->
+    <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-usm-600 to-sky-500 text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0">
+          E·B
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-bold text-sm leading-tight truncate text-slate-900 dark:text-white">Entrenador FIS121</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">UTFSM · Global &amp; Recuperativo</p>
+        </div>
+      </div>
+      <button id="close-sidebar-btn" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Cerrar menú">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Global Progress Card -->
+    <div class="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 space-y-2.5">
+      <div class="flex items-center justify-between text-xs">
+        <span class="font-semibold text-slate-700 dark:text-slate-300">Progreso Global</span>
+        <span id="global-progress-text" class="font-mono font-semibold text-usm-600 dark:text-sky-400">0 / 0 (0%)</span>
+      </div>
+      <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+        <div id="global-progress-bar" class="h-full rounded-full bg-gradient-to-r from-usm-600 via-sky-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+      </div>
+      <div id="exam-mini-stats" class="grid grid-cols-4 gap-1.5 pt-0.5">
+        <!-- Populated dynamically by app.js -->
+      </div>
+    </div>
+
+    <!-- Quick Search -->
+    <div class="px-3 pt-3 pb-2">
+      <div class="relative">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z"/></svg>
+        <input id="sidebar-search" type="search" placeholder="Buscar ley, tema o clase..." class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500" />
+      </div>
+    </div>
+
+    <!-- Navigation Tree -->
+    <nav id="sidebar-nav" class="flex-1 overflow-y-auto px-3 pb-4 space-y-2.5" aria-label="Unidades y Conceptos FIS121">
+      <!-- Populated dynamically by app.js -->
+    </nav>
+
+    <!-- Sidebar Footer Actions -->
+    <div class="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 flex items-center justify-between gap-2 text-xs">
+      <button id="open-formula-btn" class="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-sky-400 hover:text-usm-600 dark:hover:text-sky-400 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Formulario
+      </button>
+      <button id="open-exam-guide-btn" class="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg font-medium bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        Reglas Global
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="lg:pl-80 flex-1 flex flex-col min-h-screen">
+
+    <!-- Sticky Top Bar -->
+    <header class="sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+
+        <!-- Left: Mobile menu + Exam Filter -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="open-sidebar-btn" class="lg:hidden p-2 -ml-1 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Abrir menú de temas">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+
+          <!-- Evaluation Syllabus Filter -->
+          <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl overflow-x-auto max-w-full" role="group" aria-label="Filtro de temario de evaluación">
+            <button data-exam-filter="ALL" class="exam-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg transition whitespace-nowrap">Global (Todo)</button>
+            <button data-exam-filter="C1" class="exam-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg transition whitespace-nowrap">C1</button>
+            <button data-exam-filter="C2" class="exam-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg transition whitespace-nowrap">C2</button>
+            <button data-exam-filter="C3" class="exam-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg transition whitespace-nowrap">C3</button>
+            <button data-exam-filter="S4" class="exam-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg transition whitespace-nowrap">Conceptual</button>
+          </div>
+        </div>
+
+        <!-- Right: Difficulty Filter + Theme Toggle -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl" role="group" aria-label="Filtro de dificultad">
+            <button data-diff-filter="Todas" class="diff-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition">Todas</button>
+            <button data-diff-filter="Fácil" class="diff-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition">Fácil</button>
+            <button data-diff-filter="Medio" class="diff-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition">Medio</button>
+            <button data-diff-filter="Difícil" class="diff-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition">Difícil</button>
+          </div>
+
+          <button id="theme-toggle-btn" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition" title="Cambiar modo oscuro / claro" aria-label="Cambiar modo oscuro o claro">
+            <!-- Sun (shown in dark) -->
+            <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/></svg>
+            <!-- Moon (shown in light) -->
+            <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Content -->
+    <main id="main-content" class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <!-- Populated dynamically by app.js -->
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 mt-8">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+        <span>Entrenador Interactivo FIS121 · Basado en clases Prof. Tamara Beltrán, Ayudantías 2S 2026 y Certámenes UTFSM 2024–2026</span>
+        <button id="reset-progress-btn" class="text-rose-600 dark:text-rose-400 hover:underline font-medium">Reiniciar progreso</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Modal: Formulario Oficial FIS121 -->
+  <div id="formula-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-3xl w-full max-h-[86vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">Formulario Oficial y Tabla de Integrales — FIS121 (UTFSM)</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Constantes, diferenciales de coordenadas e integrales provistas en los certámenes</p>
+        </div>
+        <button data-close-modal="formula-modal" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Cerrar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="formula-modal-body" class="p-5 overflow-y-auto space-y-5 text-sm">
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-usm-600 dark:text-sky-400 mb-2">Constantes Fundamentales</h3>
+          <div class="grid sm:grid-cols-2 gap-2 text-xs bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/70">
+            <div>$k = \dfrac{1}{4\pi\varepsilon_0} \approx 8{,}99\times 10^9 \approx 9\times 10^9\;\text{N}\cdot\text{m}^2/\text{C}^2$</div>
+            <div>$\varepsilon_0 \approx 8{,}85\times 10^{-12}\;\text{C}^2/(\text{N}\cdot\text{m}^2)$</div>
+            <div>$\mu_0 = 4\pi\times 10^{-7}\;\text{T}\cdot\text{m/A} = 4\pi\times 10^{-7}\;\text{H/m}$</div>
+            <div>$|e| \approx 1{,}60\times 10^{-19}\;\text{C}$ &nbsp;|&nbsp; $c = \dfrac{1}{\sqrt{\mu_0\varepsilon_0}} \approx 3{,}00\times 10^8\;\text{m/s}$</div>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-usm-600 dark:text-sky-400 mb-2">Elementos Diferenciales</h3>
+          <div class="grid sm:grid-cols-3 gap-2.5 text-xs">
+            <div class="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200 dark:border-slate-700/70 space-y-1">
+              <div class="font-semibold text-slate-700 dark:text-slate-200">Línea ($dl$)</div>
+              <div>Cartesianas: $dx$</div>
+              <div>Polares: $R\,d\theta$</div>
+            </div>
+            <div class="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200 dark:border-slate-700/70 space-y-1">
+              <div class="font-semibold text-slate-700 dark:text-slate-200">Superficie ($dA$)</div>
+              <div>Cartesianas: $dx\,dy$</div>
+              <div>Polares: $r\,dr\,d\theta$</div>
+              <div>Cilíndricas: $R\,d\theta\,dz$</div>
+              <div>Esféricas: $R^2\sin\theta\,d\theta\,d\phi$</div>
+            </div>
+            <div class="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200 dark:border-slate-700/70 space-y-1">
+              <div class="font-semibold text-slate-700 dark:text-slate-200">Volumen ($dV$)</div>
+              <div>Cilíndricas: $r\,dr\,d\theta\,dz$</div>
+              <div>Cilindro simétrico: $2\pi r L\,dr$</div>
+              <div>Esféricas: $r^2\sin\theta\,dr\,d\theta\,d\phi$</div>
+              <div>Esfera simétrica: $4\pi r^2\,dr$</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-usm-600 dark:text-sky-400 mb-2">Integrales Frecuentes de Certamen</h3>
+          <div class="grid sm:grid-cols-2 gap-3 text-xs bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-200 dark:border-slate-700/70">
+            <div>$$\int \sin^2\theta\,d\theta = \frac{\theta}{2} - \frac{\sin 2\theta}{4}$$</div>
+            <div>$$\int \cos^2\theta\,d\theta = \frac{\theta}{2} + \frac{\sin 2\theta}{4}$$</div>
+            <div>$$\int \frac{dx}{\sqrt{x^2+a^2}} = \ln\!\left(x+\sqrt{x^2+a^2}\right)$$</div>
+            <div>$$\int \frac{dx}{(a^2+x^2)^{3/2}} = \frac{x}{a^2\sqrt{a^2+x^2}}$$</div>
+            <div>$$\int \frac{x\,dx}{(a^2+x^2)^{3/2}} = -\frac{1}{\sqrt{a^2+x^2}}$$</div>
+            <div>$$\int \frac{x^2\,dx}{(a^2+x^2)^{3/2}} = \ln\!\left(x+\sqrt{a^2+x^2}\right) - \frac{x}{\sqrt{a^2+x^2}}$$</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Guía del Global / Recuperativo -->
+  <div id="exam-guide-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-amber-50/70 dark:bg-amber-950/30">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">Estructura del Certamen Global / Recuperativo</h2>
+          <p class="text-xs text-slate-600 dark:text-slate-400">Jueves 3 de diciembre · 18:50 hrs · 3 de desarrollo + 1 conceptual</p>
+        </div>
+        <button data-close-modal="exam-guide-modal" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800" aria-label="Cerrar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-sm text-slate-700 dark:text-slate-300">
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/60">
+            <div class="font-bold text-sky-800 dark:text-sky-300">Sección 1 (C1)</div>
+            <div>2 preguntas de desarrollo</div>
+          </div>
+          <div class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60">
+            <div class="font-bold text-indigo-800 dark:text-indigo-300">Sección 2 (C2)</div>
+            <div>2 preguntas de desarrollo</div>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60">
+            <div class="font-bold text-emerald-800 dark:text-emerald-300">Sección 3 (C3)</div>
+            <div>2 preguntas de desarrollo</div>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60">
+            <div class="font-bold text-amber-800 dark:text-amber-300">Sección 4 (Conceptual)</div>
+            <div>1 pregunta conceptual obligatoria</div>
+          </div>
+        </div>
+        <div class="space-y-2 text-xs leading-relaxed">
+          <p><strong class="text-slate-900 dark:text-white">Si rindes como GLOBAL:</strong> eliges <strong>1 pregunta de cada sección (C1, C2 y C3)</strong> a libre elección + la pregunta conceptual. <em>Estrategia clave:</em> en cada sección suele haber 1 problema fuerte de integración/vectores y 1 problema más directo de simetría/ley integral (Gauss, circuitos/capacitores, Ampère/Faraday). ¡Domina al menos una línea sólida de cada sección y asegura 100% en la conceptual!</p>
+          <p><strong class="text-slate-900 dark:text-white">Si rindes como RECUPERATIVO:</strong> respondes <strong>ambas preguntas</strong> de la sección que recuperas + 1 pregunta de cualquier otra sección a libre elección + la pregunta conceptual.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular Data Registry & Units (add future units below without touching existing data or localStorage progress) -->
+  <script src="data/registry.js"></script>
+  <script src="data/unit_c1.js"></script>
+  <script src="data/unit_c2.js"></script>
+  <script src="data/unit_c3.js"></script>
+  <script src="data/unit_conceptual.js"></script>
+
+  <!-- App Controller -->
+  <script src="app.js"></script>
+</body>
+</html>

@@ -81,6 +81,19 @@
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased min-h-screen flex flex-col">
 
+  <!-- Shared SVG Arrowhead Markers (kept rendered at 0x0 so all inline diagrams can reference them cleanly) -->
+  <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+    <defs>
+      <marker id="m-curr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="currentColor"/></marker>
+      <marker id="m-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#0ea5e9"/></marker>
+      <marker id="m-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#ef4444"/></marker>
+      <marker id="m-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#3b82f6"/></marker>
+      <marker id="m-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#10b981"/></marker>
+      <marker id="m-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#f59e0b"/></marker>
+      <marker id="m-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#8b5cf6"/></marker>
+    </defs>
+  </svg>
+
   <!-- Mobile Backdrop -->
   <div id="sidebar-backdrop" class="fixed inset-0 z-30 bg-slate-950/60 backdrop-blur-sm hidden lg:hidden" aria-hidden="true"></div>
 
@@ -301,6 +314,8 @@
 
   <!-- Modular Data Registry & Units (add future units below without touching existing data or localStorage progress) -->
   <script src="data/registry.js"></script>
+  <script src="data/diagrams_theory.js"></script>
+  <script src="data/diagrams_exercises.js"></script>
   <script src="data/unit_c1.js"></script>
   <script src="data/unit_c2.js"></script>
   <script src="data/unit_c3.js"></script>

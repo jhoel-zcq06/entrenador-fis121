@@ -122,10 +122,19 @@
     return { solved, total };
   }
 
+  function escapeHtmlInMath(mathStr) {
+    return String(mathStr)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
   /**
    * Formats lightweight markdown (**bold**, *italic*) safely around KaTeX math segments
    * ($...$ and $$...$$) using placeholders so bold/italic spans can wrap inline math
    * without touching LaTeX subscripts, superscripts, or operators inside the math itself.
+   * Also escapes <, >, & inside math segments so expressions like $0<r<R$ are never
+   * misparsed by the browser's HTML parser as tags.
    */
   function formatRichText(text) {
     if (!text) return '';
@@ -134,7 +143,7 @@
 
     const withPlaceholders = text.replace(mathRegex, (match) => {
       const idx = mathStore.length;
-      mathStore.push(match);
+      mathStore.push(escapeHtmlInMath(match));
       return `@@MATH_${idx}@@`;
     });
 
@@ -144,6 +153,26 @@
       .replace(/\n/g, '<br>');
 
     return formatted.replace(/@@MATH_(\d+)@@/g, (_, idx) => mathStore[Number(idx)]);
+  }
+
+  function getDiagram(kind, id) {
+    const store = window.FIS121_DIAGRAMS;
+    if (!store || !store[kind]) return null;
+    return store[kind][id] || null;
+  }
+
+  function renderDiagramBox(diagram, label) {
+    if (!diagram) return '';
+    const svg = typeof diagram === 'string' ? diagram : diagram.svg;
+    const caption = typeof diagram === 'object' && diagram.caption ? diagram.caption : '';
+    if (!svg) return '';
+    return `
+      <figure class="p-3.5 sm:p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 space-y-2">
+        ${label ? `<div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>${label}</div>` : ''}
+        <div class="overflow-x-auto">${svg}</div>
+        ${caption ? `<figcaption class="text-[11px] text-center text-slate-500 dark:text-slate-400 leading-snug">${formatRichText(caption)}</figcaption>` : ''}
+      </figure>
+    `;
   }
 
   function renderMath(el) {
@@ -398,12 +427,14 @@
       .map(
         (v) => `
           <tr class="border-t border-slate-200/80 dark:border-slate-700/70">
-            <td class="py-2 pr-3 font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">${v.sym}</td>
+            <td class="py-2 pr-3 font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">${formatRichText(v.sym)}</td>
             <td class="py-2 px-3 text-slate-700 dark:text-slate-300">${formatRichText(v.desc)}</td>
-            <td class="py-2 pl-3 font-mono text-xs text-usm-700 dark:text-sky-300 whitespace-nowrap">${v.unit}</td>
+            <td class="py-2 pl-3 font-mono text-xs text-usm-700 dark:text-sky-300 whitespace-nowrap">${formatRichText(v.unit)}</td>
           </tr>`
       )
       .join('');
+
+    const theoryDiagram = concept.theory.svg || getDiagram('theory', concept.id);
 
     const recipeSteps = concept.theory.comoOcuparlo
       .map(
@@ -432,6 +463,9 @@
               </div>`
           )
           .join('');
+
+        const stmtDiagram = ex.svg || getDiagram('exercises', ex.id);
+        const solDiagram = ex.solSvg || getDiagram('solutions', ex.id);
 
         return `
           <article id="card-${ex.id}" class="rounded-2xl border transition-all ${
@@ -462,11 +496,7 @@
                 ${formatRichText(ex.statement)}
               </div>
 
-              ${
-                ex.svg
-                  ? `<div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800">${ex.svg}</div>`
-                  : ''
-              }
+              ${renderDiagramBox(stmtDiagram, 'Figura de referencia')}
 
               <!-- Action Controls -->
               <div class="flex flex-wrap items-center gap-2.5 pt-1">
@@ -501,6 +531,7 @@
                   Desarrollo Paso a Paso
                 </div>
                 <div class="p-4 space-y-3.5">
+                  ${renderDiagramBox(solDiagram, 'Esquema de desarrollo / vectores')}
                   ${stepsHtml}
                 </div>
                 <div class="px-4 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/40 border-t border-emerald-200 dark:border-emerald-800/60">
@@ -552,7 +583,7 @@
           <div class="rounded-xl border border-sky-200 dark:border-sky-800/70 bg-gradient-to-br from-sky-50/90 to-white dark:from-sky-950/40 dark:to-slate-900 p-4 sm:p-5">
             <div class="text-[11px] font-bold uppercase tracking-wider text-usm-700 dark:text-sky-400 mb-2">Fórmula / Ley Fundamental</div>
             <div class="text-base sm:text-lg text-slate-900 dark:text-white overflow-x-auto">
-              ${concept.theory.formula}
+              ${formatRichText(concept.theory.formula)}
             </div>
             <div class="mt-4 overflow-x-auto">
               <table class="w-full text-left text-xs sm:text-sm border-collapse">
@@ -569,6 +600,9 @@
               </table>
             </div>
           </div>
+
+          <!-- Visual Reference Diagram for Theory -->
+          ${renderDiagramBox(theoryDiagram, 'Esquema Visual del Concepto')}
 
           <!-- Blocks 01 & 02 Grid -->
           <div class="grid md:grid-cols-2 gap-4">

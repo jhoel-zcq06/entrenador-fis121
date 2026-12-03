@@ -376,11 +376,11 @@
             svg: `<svg viewBox="0 0 360 195" class="w-full max-w-md mx-auto text-slate-700 dark:text-slate-200" aria-label="Circuito equivalente Certamen 2 2026-1">
               <rect x="45" y="25" width="270" height="75" fill="none" stroke="currentColor" stroke-width="1.5"/>
               <rect x="45" y="100" width="270" height="70" fill="none" stroke="currentColor" stroke-width="1.5"/>
-              <rect x="135" y="14" width="88" height="22" rx="4" fill="#0ea5e9" fill-opacity="0.2" stroke="#0ea5e9" stroke-width="1.4"/>
+              <rect x="135" y="14" width="88" height="22" rx="4" fill="#ffffff" class="dark:fill-slate-900"/><rect x="135" y="14" width="88" height="22" rx="4" fill="#0ea5e9" fill-opacity="0.2" stroke="#0ea5e9" stroke-width="1.4"/>
               <text x="143" y="29" font-size="11" font-weight="600" fill="#0ea5e9">Red ab (20Ω)</text>
-              <rect x="148" y="89" width="62" height="22" rx="4" fill="#f59e0b" fill-opacity="0.2" stroke="#f59e0b" stroke-width="1.4"/>
+              <rect x="148" y="89" width="62" height="22" rx="4" fill="#ffffff" class="dark:fill-slate-900"/><rect x="148" y="89" width="62" height="22" rx="4" fill="#f59e0b" fill-opacity="0.2" stroke="#f59e0b" stroke-width="1.4"/>
               <text x="163" y="104" font-size="11" font-weight="600" fill="#f59e0b">10 Ω</text>
-              <rect x="200" y="159" width="60" height="22" rx="4" fill="#ef4444" fill-opacity="0.2" stroke="#ef4444" stroke-width="1.4"/>
+              <rect x="200" y="159" width="60" height="22" rx="4" fill="#ffffff" class="dark:fill-slate-900"/><rect x="200" y="159" width="60" height="22" rx="4" fill="#ef4444" fill-opacity="0.2" stroke="#ef4444" stroke-width="1.4"/>
               <text x="208" y="174" font-size="11" font-weight="600" fill="#ef4444">R (3 V)</text>
               <circle cx="45" cy="62" r="13" fill="#ffffff" class="dark:fill-slate-900" stroke="#10b981" stroke-width="1.5"/>
               <text x="35" y="66" font-size="10" font-weight="700" fill="#10b981">5V</text>
